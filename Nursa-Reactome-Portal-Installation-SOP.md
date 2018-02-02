@@ -203,15 +203,15 @@ Deploy
 
 31. Make a transfer staging directory on the server:
 
-        mkdir nursa_0401017
-        cd nursa_0401017
+        mkdir nursa_040118
+        cd nursa_040118
 
 32. Copy the Build [release bundle](#bundle-release-steps)
     tar files from your workstation to the server in your
     workstation console:
     ```
-    scp -i ~/.ssh/nursa-reactome-ec2.pem ~/nursa_0401017/*.tar.gz \
-            me@my.compute.amazonaws.com:nursa_0401017
+    scp -i ~/.ssh/nursa-reactome-ec2.pem ~/nursa_040118/*.tar.gz \
+            me@my.compute.amazonaws.com:nursa_040118
     ```
 
 34. Stop the services:
@@ -231,7 +231,7 @@ Deploy
 36. Enable the Reactome static content:
 
         (cd $REACTOME_HOME/download; \
-         ln -s nursa_0401017 nursa; \
+         ln -s nursa_040118 nursa; \
          ln -s current nursa)
         sudo chown -R tomcat:tomcat $REACTOME_HOME/*
         (cd $REACTOME_HOME; \
@@ -245,7 +245,7 @@ Deploy
 
         (cd $NEO4J_DATA; \
          sudo chown -R neo4j:neo4j .; \
-         ln -s nursa_0401017.graphdb nursa.graphdb; \
+         ln -s nursa_040118.graphdb nursa.graphdb; \
          ln -s nursa.graphdb graph.db)
         (cd $NEO4J_HOME/data/databases; \
          sudo -u neo4j ln -s $NEO4J_DATA/graph.db)
