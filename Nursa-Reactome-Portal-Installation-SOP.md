@@ -239,7 +239,7 @@ Deploy
          ln -s download/current/diagram)
 
     The static content links are described in the Build
-    [Reactome home step](#static_content_links").
+    [Reactome home step](#static_content_links).
 
 37. Enable the Neo4j database:
 
