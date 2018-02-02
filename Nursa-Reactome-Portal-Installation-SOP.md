@@ -2,81 +2,252 @@ Introduction
 ------------
 This SOP describes the steps to build and deploy the Nursa Reactome Portal.
 
-Note:
-* For illustration purposes, we use MySql version 5.5 and Tomcat version 8.
-  Change these if necessary to match the target environment.
-* The instructions below indicate a user `me` and a password `mine`. These
-  should, of course, be changed.
-* The instructions assume a Mac OS workstation.
+Note: For illustration purposes, we assume the following environment:
+
+* MySql version 5.5
+
+* Tomcat version 8
+
+* Solr version 7.2.1
+
+* User `me`, group `us` and password `mine`
+
+* Eclipse IDE on a Mac OS workstation
+
+* 04/01/2018 build date
+
+These should be changed as necessary to match your environment.
 
 Build
 -----
 
+1. TODO
+
+2. ...
+
+7. Prepare the Reactome home directory:
+        (cd /usr/local; ln -s reactomes/Reactome/production reactome)
+        (cd /usr/local/reactome;
+         mkdir -p download/current/fireworks;
+         mkdir -p download/current/diagram;
+         ln -s download/current/fireworks; \
+         ln -s download/current/diagram)
+
+    `/usr/local/reactome` can be reset to point to different
+    locations for development flexibility.
+
+    <a name="static_content_links"></a>
+    The standard Reactome static content location tends to
+    change across releases, so the `fireworks` and `diagram`
+    symbolic links define a stable location for Maven profiles
+    to generate Reactome project properties files.
+
+8. Edit ~/.bashrc and add the following root environment variables:
+
+        export REACTOME_HOME="/usr/local/reactomes/Reactome/production"
+        export NEO4J_DATA="$REACTOME_HOME/GraphDB"
+
+9. Refresh your environment:
+
+        . ~/.bashrc
+
+
+11. Build the graph database.
+
+12. Prepare the the Neo4j graph database staging area, if necessary:
+
+        mkdir -p $NEO4J_DATA
+        (cd $NEO4J_DATA; ln -s graph.db nursa.graphdb)
+        (cd $NEO4J_HOME/data/databases/; \
+         rm -f graph.db; ln -s $NEO4J_DATA/graph.db)
+
+13. Copy the new graph database to the staging area:
+
+        cp target/nursa_012218.graphdb $NEO4J_DATA
+
+14. Enable the new Neo4j graph database:
+
+        (cd $NEO4J_DATA; rm nursa.graphdb; \
+         ln -s nursa_012218.graphdb nursa.graphdb)
+
+21. ...
+
+41. <a name="bundle-release-steps"></a>
+    Bundle the Solr files:
+
+        tar czf solr-conf.tar.gz -LC $SOLR_CONF \
+            jetty.xml realm.properties webdefault.xml
+        tar czf solr-data.tar.gz -LC $SOLR_DATA nursa reactome
+
+    The `-L` option follows symbolic links. The Linux
+    version of this option is `-h`.
+
+42. Bundle the webapps:
+    ```
+    (cd $TOMCAT_HOME/webapps; ls \*.war) | \
+    xargs tar czf webapps.tar.gz -C $TOMCAT_HOME/webapps
+    ```
+
+43. Bundle the Neo4j graph database:
+
+        tar czf graphdb.tar.gz -C $NEO4J_DATA nursa_012218.graphdb
+
+43. Bundle the remaining Reactome files:
+
+        tar czf static.tar.gz -C $REACTOME_HOME \
+            ContentService/interactors.db \
+            download/nursa_012218 \
+            AnalysisService/input/analysis.bin \
+            GKB/scripts/release/WebELVTool/ReactomePathways.gmt \
+            nursa
+
 Deploy
 ------
-1. `ssh` to the target Linux server.
+1. Open a console on your workstation `$HOME` directory.
 
-2. On your workstation, open the browser to the Oracle Java 8
+2. Open another console and `ssh` to the target Linux server.
+
+3. On your workstation, open the browser to the Oracle Java 8
    [download site](http://www.oracle.com/technetwork/java/javase/downloads/index.html)
    and download the Oracle Java 8 Linux x64 JDK rpm (not the JRE).
    There are yum-based instructions in the wild, but those are
-   faulty. In the following steps, we assume the download is
-   `jdk-8u161-linux-x64.rpm`. Your release build modifier,
+   often faulty. In the following steps, we assume the download
+   is `jdk-8u161-linux-x64.rpm`. Your release build modifier,
    `8u161` in the example, might differ.
 
-3. Copy the rpm to the target Linux server:
+4. Copy the rpm to the target Linux server:
 
        scp -i ~/.ssh/nursa-reactome-ec2.pem ~/Downloads/jdk-8u161-linux-x64.rpm \
-       me@my.compute.amazonaws.com:
+           me@my.compute.amazonaws.com:
 
-4. On the server, install the rpm:
+5. On the server, install the rpm:
 
        sudo yum --nogpgcheck localinstall ~/jdk-8u161-linux-x64.rpm
 
-5. Add the following line to `~/.bashrc`:
+6. Add the following line to `~/.bashrc`:
 
-       JAVA_HOME=/usr/java/default
+       export JAVA_HOME=/usr/java/default
 
-5. Refresh your environment:
+7. Refresh your environment:
 
        . ~/.bashrc
 
-5. Install MySQL and tomcat:
+8. Install MySQL and tomcat:
 
        yum install yum mysql55-server mysql55 tomcat8
 
-4. Start MySQL:
+10. Start MySQL:
 
-       sudo service mysql start
+        sudo service mysqld start
 
-5. Follow the directions printed to the console to change the root password:
+11. Follow the directions printed to the console to change the root password:
 
-       /usr/libexec/mysql55/mysqladmin -u root password 'mine'
+        /usr/libexec/mysql55/mysqladmin -u root password 'mine'
 
-6. Make a non-root MySQL user:
+12. Make a non-root MySQL user:
 
-       mysql --user=root --password=mine
-       mysql> CREATE USER 'me'@'localhost' IDENTIFIED BY 'mine';
-       mysql> GRANT ALL PRIVILEGES ON *.* TO 'me'@'localhost' IDENTIFIED BY 'mine' WITH GRANT OPTION;
+        mysql --user=root --password=mine
+        mysql> CREATE USER 'me'@'localhost' IDENTIFIED BY 'mine';
+        mysql> GRANT ALL PRIVILEGES ON *.* TO 'me'@'localhost' IDENTIFIED BY 'mine' WITH GRANT OPTION;
 
    Don't grant access to a host other than `localhost`.
 
-6. Install Neo4j per the
-   [Yum KnowledgeBase Article](https://neo4j.com/developer/kb/how-to-list-and-install-neo4j-versions-using-yum/).
-   Modify the instructions to use sudo.
+21. Install Neo4j per the
+    [Yum KnowledgeBase Article](https://neo4j.com/developer/kb/how-to-list-and-install-neo4j-versions-using-yum/).
+    Modify the instructions to use sudo.
 
-5. Start Neo4j:
+22. Start Neo4j:
 
-       sudo service neo4j start
+        sudo service neo4j start
 
-7. Change the Neo4j password:
+23. Change the Neo4j password:
 
-       curl -H "Content-Type: application/json" -X POST -d '{"password":"mine"}'\
-       -u neo4j:neo4j http://localhost:7474/user/neo4j/password
+        curl -H "Content-Type: application/json" -X POST -d '{"password":"mine"}'\
+             -u neo4j:neo4j http://localhost:7474/user/neo4j/password
 
-8. Copy the databases from your workstation to the server:
+24. Install Solr:
 
-       scp -i ~/.ssh/nursa-reactome-ec2.pem ~/nursa-0401017.sql \
-       ~/nursa-0401017.graphdb me@my.compute.amazonaws.com:
+        wget https://raw.githubusercontent.com/reactome/search-indexer/master/setup-solr.sh
+        ./setup-solr.sh -a -m mine -n 7.2.1
 
-   
+25. Make the Reactome directories:
+
+        sudo chmod a+w /usr/local
+        mkdir -p /usr/local/reactomes/Reactome/production/GraphDB
+        sudo chown me:us /Users/reactome
+
+26. For consistency and flexibility, consolidate the Reactome locations
+    in `usr/local/reactome`:
+
+        (cd /usr/local; ln -s reactomes/Reactome/production reactome)
+        (cd /Users/reactome; ln -s /usr/local/reactome Reactome)
+
+27. Edit ~/.bashrc and add the following root environment variables:
+
+        export NEO4J_HOME="/var/lib/neo4j"
+        export SOLR_CONF="/opt/solr/server/etc"
+        export SOLR_DATA="/var/solr/data"
+        export TOMCAT_HOME="/usr/share/tomcat8"
+        export REACTOME_HOME="/usr/local/reactome"
+        export NEO4J_DATA="$REACTOME_HOME/GraphDB"
+
+    `SOLR_DATA` is the Solr cores parent directory.
+
+28. Refresh your environment:
+
+        . ~/.bashrc
+
+31. Make a transfer staging directory on the server:
+
+        mkdir nursa_0401017
+        cd nursa_0401017
+
+32. Copy the Build [release bundle](#bundle-release-steps)
+    tar files from your workstation to the server in your
+    workstation console:
+    ```
+    scp -i ~/.ssh/nursa-reactome-ec2.pem ~/nursa_0401017/*.tar.gz \
+            me@my.compute.amazonaws.com:nursa_0401017
+    ```
+
+34. Stop the services:
+
+        sudo service tomcat8 stop
+        sudo service neo4j stop
+        sudo service solr stop
+
+35. Extract the files:
+
+        sudo -u neo4j tar xf graphdb.tar.gz -C $NEO4J_DATA
+        sudo -u solr tar xf solr-config.tar.gz -C $SOLR_CONF
+        sudo -u solr tar xf solr-data.tar.gz -C $SOLR_DATA
+        sudo -u tomcat tar xf webapps.tar.gz -C $TOMCAT_HOME/webapps
+        tar xf static.tar.gz -C $REACTOME_HOME
+
+36. Enable the Reactome static content:
+
+        (cd $REACTOME_HOME/download; \
+         ln -s nursa_0401017 nursa; \
+         ln -s current nursa)
+        sudo chown -R tomcat:tomcat $REACTOME_HOME/*
+        (cd $REACTOME_HOME; \
+         ln -s download/current/fireworks; \
+         ln -s download/current/diagram)
+
+    The static content links are described in the Build
+    [Reactome home step](#static_content_links").
+
+37. Enable the Neo4j database:
+
+        (cd $NEO4J_DATA; \
+         sudo chown -R neo4j:neo4j .; \
+         ln -s nursa_0401017.graphdb nursa.graphdb; \
+         ln -s nursa.graphdb graph.db)
+        (cd $NEO4J_HOME/data/databases; \
+         sudo -u neo4j ln -s $NEO4J_DATA/graph.db)
+
+8. Restart the services:
+
+        sudo service neo4j start
+        sudo service solr start
+        sudo service tomcat8 start
