@@ -25,7 +25,8 @@ Build
 
 2. ...
 
-7. Prepare the Reactome home directory:
+7. <a name="static_content_links"></a>
+   Prepare the Reactome home directory:
 
         (cd /usr/local; ln -s reactomes/Reactome/production reactome)
         (cd /usr/local/reactome;
@@ -37,7 +38,6 @@ Build
     `/usr/local/reactome` can be reset to point to different
     locations for development flexibility.
 
-    <a name="static_content_links"></a>
     The standard Reactome static content location tends to
     change across releases, so the `fireworks` and `diagram`
     symbolic links define a stable location for Maven profiles
