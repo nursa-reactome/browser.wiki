@@ -26,6 +26,7 @@ Build
 2. ...
 
 7. Prepare the Reactome home directory:
+
         (cd /usr/local; ln -s reactomes/Reactome/production reactome)
         (cd /usr/local/reactome;
          mkdir -p download/current/fireworks;
