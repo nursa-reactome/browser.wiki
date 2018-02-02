@@ -29,9 +29,9 @@ Build
    Prepare the Reactome home directory:
 
         (cd /usr/local; ln -s reactomes/Reactome/production reactome)
-        (cd /usr/local/reactome;
-         mkdir -p download/current/fireworks;
-         mkdir -p download/current/diagram;
+        (cd /usr/local/reactome; \
+         mkdir -p download/current/fireworks; \
+         mkdir -p download/current/diagram; \
          ln -s download/current/fireworks; \
          ln -s download/current/diagram)
 
