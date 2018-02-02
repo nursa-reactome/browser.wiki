@@ -45,8 +45,13 @@ Build
 
 8. Edit ~/.bashrc and add the following root environment variables:
 
-        export REACTOME_HOME="/usr/local/reactomes/Reactome/production"
+        export SOLR_HOME="/var/solr/data"
+        export SOLR_CONF="/usr/local/solr/server/etc"
+        export TOMCAT_HOME="/usr/share/tomcat8"
+        export REACTOME_HOME="/usr/local/reactome"
         export NEO4J_DATA="$REACTOME_HOME/GraphDB"
+
+    `SOLR_HOME` is the Solr cores parent directory.
 
 9. Refresh your environment:
 
@@ -78,7 +83,7 @@ Build
 
         tar czf solr-conf.tar.gz -LC $SOLR_CONF \
             jetty.xml realm.properties webdefault.xml
-        tar czf solr-data.tar.gz -LC $SOLR_DATA nursa reactome
+        tar czf solr-data.tar.gz -LC $SOLR_HOME nursa reactome
 
     The `-L` option follows symbolic links. The Linux
     version of this option is `-h`.
@@ -186,13 +191,11 @@ Deploy
 27. Edit ~/.bashrc and add the following root environment variables:
 
         export NEO4J_HOME="/var/lib/neo4j"
+        export SOLR_HOME="/var/solr/data"
         export SOLR_CONF="/opt/solr/server/etc"
-        export SOLR_DATA="/var/solr/data"
         export TOMCAT_HOME="/usr/share/tomcat8"
         export REACTOME_HOME="/usr/local/reactome"
         export NEO4J_DATA="$REACTOME_HOME/GraphDB"
-
-    `SOLR_DATA` is the Solr cores parent directory.
 
 28. Refresh your environment:
 
@@ -220,8 +223,8 @@ Deploy
 35. Extract the files:
 
         sudo -u neo4j tar xf graphdb.tar.gz -C $NEO4J_DATA
-        sudo -u solr tar xf solr-config.tar.gz -C $SOLR_CONF
-        sudo -u solr tar xf solr-data.tar.gz -C $SOLR_DATA
+        sudo -u solr tar xf solr-conf.tar.gz -C $SOLR_CONF
+        sudo -u solr tar xf solr-data.tar.gz -C $SOLR_HOME
         sudo -u tomcat tar xf webapps.tar.gz -C $TOMCAT_HOME/webapps
         tar xf static.tar.gz -C $REACTOME_HOME
 
