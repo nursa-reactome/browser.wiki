@@ -69,12 +69,12 @@ Build
 
 13. Copy the new graph database to the staging area:
 
-        cp target/nursa_012218.graphdb $NEO4J_DATA
+        cp target/nursa_040118.graphdb $NEO4J_DATA
 
 14. Enable the new Neo4j graph database:
 
         (cd $NEO4J_DATA; rm nursa.graphdb; \
-         ln -s nursa_012218.graphdb nursa.graphdb)
+         ln -s nursa_040118.graphdb nursa.graphdb)
 
 21. ...
 
@@ -96,13 +96,13 @@ Build
 
 43. Bundle the Neo4j graph database:
 
-        tar czf graphdb.tar.gz -C $NEO4J_DATA nursa_012218.graphdb
+        tar czf graphdb.tar.gz -C $NEO4J_DATA nursa_040118.graphdb
 
 43. Bundle the remaining Reactome files:
 
         tar czf static.tar.gz -C $REACTOME_HOME \
             ContentService/interactors.db \
-            download/nursa_012218 \
+            download/nursa_040118 \
             AnalysisService/input/analysis.bin \
             GKB/scripts/release/WebELVTool/ReactomePathways.gmt \
             nursa
