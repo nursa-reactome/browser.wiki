@@ -12,21 +12,121 @@ Note: For illustration purposes, we assume the following environment:
 
 * User `me`, group `us` and password `mine`
 
-* Eclipse IDE on a Mac OS workstation
+* Eclipse IDE on a Mac OS development workstation
+
+* CentOS-like Linux deployment server
 
 * 04/01/2018 build date
 
-These should be changed as necessary to match your environment.
+The instructions should be adapted as necessary to match your
+environment.
 
 Build
 -----
 
-1. TODO
+1. Clone all of the [Nursa Reactome](https://github.com/nursa-reactome)
+   GitHub projects. The Nursa Reactome repositiory forks
+   selected [Reactome](https://github.com/reactome)
+   and [Reactome PWP](https://github.com/reactome-pwp)
+   projects and adds Nursa-specific projects.
 
-2. ...
+   Since base Reactome projects usually do not apply git version
+   tags and volatile projects occasionally disappear entirely
+   during refactoring, every Reactome project which is used
+   directly to build the Nursa Reactome Portal is forked
+   whether or not it is modified.
 
-7. <a name="static_content_links"></a>
-   Prepare the Reactome home directory:
+   The Nursa Reactome projects are tagged with a `nursa-`_date_
+   release when a new Nursa Reactome portal is released.
+
+2. Review the project README files on GitHub. Instructions
+   forked from the Reactome GithHub repository could be
+   incomplete or inaccurate, but contain useful information.
+
+3. Create local Eclipse projects using the
+   `File` -> `Open Projects from File System...` pulldown menu
+   item.
+
+4. Add Eclipse `Properties` -> `Project Facets` as necessary.
+   Servlet and Spring projects are `Dynamic Web Module` facet.
+
+5. Configure the Maven project according to the various
+   project README directions. Alternatively, define the
+   profiles in the [Maven Settings Template](
+       https://github.com/nursa-reactome/browser/wiki/Maven-Settings-Template
+   )
+   in this wiki. The profiles defined in that template are used
+   in the example Maven builds below.
+
+11. Build and install the GSEA jar file as described in the
+    `gsea-desktop` project README. This file is a prerequisite
+    for the `gsea-server` build in the next step.
+
+12. Open a console on the local repository location and build
+    the projects in reverse dependency order:
+
+        (cd interactors-core; mvn clean package -U -DskipTests)
+        (cd data-content; mvn clean package -U -P development,neo4j,solr,content)
+        (cd content-service; \
+         mvn clean package -U -P development,neo4j,solr,content,content-service)
+        (cd graph-importer; mvn clean package -U)
+        (cd search-indexer; mvn clean package -U)
+        (cd nursa-model; mvn clean install -U)
+        (cd nursa-service; mvn clean package -U -P development,solr,nursa)
+        (cd AnalysisTools/Core; mvn clean install -U)
+        (cd AnalysisTools/Service; mvn clean package -U -P analysis-service)
+        (cd gsea-model; mvn clean install -U)
+        (cd gsea-service; mvn clean package -U -P gsea)
+        (cd widgets; mvn clean install -U)
+        (cd browser; mvn clean package -U)
+
+    Alternatively, run the builds in Eclipse by creating
+    `Run` configurations with the appropriate Maven goals.
+    You will eventually find it easier to run most individual
+    builds in Eclipse with custom Run configurations.
+
+    Packages can be rebuilt by prepending the Maven `clean` goal.
+
+    The server deployment substitutes the `production` goal for
+    the `development` goal above.
+
+    Notes:
+
+    * For now, `gsea-model`, `gsea-desktop` and
+      `nursa-model` are built and installed in the local
+      workstation Maven repository, since there is no shared
+      Nursa Reactome repository available as yet.
+
+    * Similarly, `widgets` is designed for common use by
+      other Reactome projects, but there is no plan to do so
+      in the near future.
+
+    * `AnalysisTools/Core` is installed locally because the
+      Nursa Reactome modifications are conveniences that are
+      not merged with the base Reactome repository.
+
+    * `interactors-core` need not be installed because there
+      are no Nursa Reactome modifications.
+
+    * The remaining projects are not installed because they
+      are not used by other projects.
+
+    * The `interactors-core` tests are skipped per the project
+      README.
+
+    * `gsea-service` runs unit tests but not integration tests
+      by default as described in the project README.
+
+    * `nursa-service` skips integration tests by default as
+      described in the project README.
+
+13. Create a `spring-boot:run` `Run` configuration for the
+    [GSEA Service](https://github.com/nursa-reactome/gsea-service)
+    and [Nursa Service](https://github.com/nursa-reactome/nursa-service)
+    projects, as desribed in the README files.
+
+14. <a name="static_content_links"></a>
+    Prepare the Reactome home directory:
 
         (cd /usr/local; ln -s reactomes/Reactome/production reactome)
         (cd /usr/local/reactome; \
@@ -43,7 +143,7 @@ Build
     symbolic links define a stable location for Maven profiles
     to generate Reactome project properties files.
 
-8. Edit ~/.bashrc and add the following root environment variables:
+15. Edit ~/.bashrc and add the following root environment variables:
 
         export SOLR_HOME="/var/solr/data"
         export SOLR_CONF="/usr/local/solr/server/etc"
@@ -51,34 +151,61 @@ Build
         export REACTOME_HOME="/usr/local/reactome"
         export NEO4J_DATA="$REACTOME_HOME/GraphDB"
 
-    `SOLR_HOME` is the Solr cores parent directory.
+    `SOLR_HOME` is the Solr cores parent directory, as specified
+    by Solr. The other variables are convenience settings used
+    in subsequent steps.
 
-9. Refresh your environment:
+16. Refresh your environment:
 
         . ~/.bashrc
 
+17. Make a staging directory, `$HOME/nursa_040118` for
+    this example.
 
-11. Build the graph database.
+21. Obtain the curation snapshot MySQL database import file
+    from Guanming and place it in the staging area as
+    `$HOME/nursa_040118/nursa_040118.sql`
 
-12. Prepare the the Neo4j graph database staging area, if necessary:
+22. Install MySQL locally, if necessary, and grant all
+    access to your userid, `me` in this example.
+
+23. Create the MySQL database:
+
+        mysql --user=me --password==mine
+        > CREATE DATABASE nursa_040118;
+        > exit;
+
+24. Import the MySQL database:
+
+        mysql --user=me --password=mine nursa_040118 <nursa_040118.sql
+
+    Be sure to include the `nursa_040118` database argument.
+
+31. Open a console on the `graph-importer` project and
+    build the graph database:
+
+        ./setup-graph.sh -j -t nursa_040118 -u me -p mine \
+                         -d target -e nursa_040118.graphdb
+
+32. Copy the new database to the standard Reactome graph
+    database location:
 
         mkdir -p $NEO4J_DATA
-        (cd $NEO4J_DATA; ln -s graph.db nursa.graphdb)
+        cp target/nursa_040118.graphdb $NEO4J_DATA
+
+33. Redirect the the Neo4j graph database to the standard
+    Reactome graph database location:
+
+        (cd $NEO4J_DATA; \
+         ln -s nursa_040118.graphdb nursa.graphdb)
+         ln -s graph.db nursa.graphdb)
         (cd $NEO4J_HOME/data/databases/; \
          rm -f graph.db; ln -s $NEO4J_DATA/graph.db)
 
-13. Copy the new graph database to the staging area:
+41. Populate the Solr `nursa` index as described in
+    the `nursa-indexer` README.
 
-        cp target/nursa_040118.graphdb $NEO4J_DATA
-
-14. Enable the new Neo4j graph database:
-
-        (cd $NEO4J_DATA; rm nursa.graphdb; \
-         ln -s nursa_040118.graphdb nursa.graphdb)
-
-21. ...
-
-41. <a name="bundle-release-steps"></a>
+81. <a name="bundle-release-steps"></a>
     Bundle the Solr files:
 
         tar czf solr-conf.tar.gz -LC $SOLR_CONF \
@@ -88,17 +215,17 @@ Build
     The `-L` option follows symbolic links. The Linux
     version of this option is `-h`.
 
-42. Bundle the webapps:
+82. Bundle the webapps:
     ```
     (cd $TOMCAT_HOME/webapps; ls \*.war) | \
     xargs tar czf webapps.tar.gz -C $TOMCAT_HOME/webapps
     ```
 
-43. Bundle the Neo4j graph database:
+83. Bundle the Neo4j graph database:
 
         tar czf graphdb.tar.gz -C $NEO4J_DATA nursa_040118.graphdb
 
-43. Bundle the remaining Reactome files:
+84. Bundle the remaining Reactome files:
 
         tar czf static.tar.gz -C $REACTOME_HOME \
             ContentService/interactors.db \
